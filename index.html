@@ -67,7 +67,7 @@ dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92%}
 <body>
 <header>
  <h1>🎙️ Notulen Rapat AI</h1>
- <button id="openSettings" class="no-print">⚙️ Sandi</button>
+ <button id="openSettings" class="no-print">⚙️ Koneksi</button>
 </header>
 <main>
 <div id="env" class="no-print"></div>
@@ -139,9 +139,9 @@ dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92%}
 </main>
 
 <dialog id="settings">
- <h2>Kata sandi aplikasi</h2>
- <p class="muted">Isi dengan kata sandi yang Anda buat di Netlify (APP_PASSWORD). Kata sandi disimpan di perangkat ini supaya tidak perlu mengetik ulang.</p>
- <input id="pwd" type="password" placeholder="Kata sandi aplikasi">
+ <h2>Koneksi &amp; kata sandi</h2>
+ <p class="muted">Opsional. Hanya perlu diisi jika Anda membuat APP_PASSWORD di Netlify. Tombol <b>Uji koneksi</b> bisa dipakai kapan saja untuk memastikan AI siap.</p>
+ <input id="pwd" type="password" placeholder="Kata sandi aplikasi (kosongkan jika tidak dipakai)">
  <div class="row"><button id="savePwd">Simpan</button><button id="testPwd" class="secondary">Uji koneksi</button><button id="closeSet" class="secondary">Tutup</button></div>
  <p class="muted" id="pwdMsg"></p>
 </dialog>
@@ -246,7 +246,6 @@ function setButtons(){const st=recState;$('bStart').disabled=st!=='idle';$('bPau
 
 $('bStart').onclick=async()=>{
  if(!window.MediaRecorder){msg('recMsg','Browser tidak mendukung perekaman. Gunakan tombol <b>Pakai perekam HP</b>.','err');return}
- if(!S.pwd){openSettings('Isi kata sandi aplikasi terlebih dahulu.');return}
  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
  catch(e){msg('recMsg',e.name==='NotAllowedError'?'Izin mikrofon ditolak. Ketuk ikon gembok di samping alamat situs → Izin → Mikrofon → Izinkan, lalu muat ulang halaman.':e.name==='NotReadableError'?'Mikrofon sedang dipakai aplikasi lain.':'Mikrofon tidak bisa dibuka: '+e.message,'err');return}
  // lanjutkan dari waktu terakhir jika transkrip sudah ada (rekam sesi kedua)
@@ -273,7 +272,6 @@ $('bStop').onclick=()=>{
 /* ---------- unggah file ---------- */
 function fileIn(e){
  const f=e.target.files[0];e.target.value='';if(!f)return;
- if(!S.pwd){openSettings('Isi kata sandi aplikasi terlebih dahulu.');return}
  if(f.size>4.3*1048576){msg('recMsg',`File terlalu besar (${(f.size/1048576).toFixed(1)} MB). Batas server ±4 MB per file — kira-kira 15 menit rekaman suara berkualitas rendah. Rekam langsung di aplikasi ini (otomatis dipotong), atau potong file terlebih dahulu.`,'err');return}
  const ch={no:chunks.length+1,offset:S.cursor||0,blob:f,name:f.name,state:'wait',err:'',file:true,spk:S.current??0};chunks.push(ch);enqueue(ch);
 }
@@ -370,7 +368,6 @@ async function chat(messages,max_tokens,fast=false){
 }
 $('bSum').onclick=async()=>{
  const text=transcriptText();if(!text){alert('Transkrip masih kosong.');return}
- if(!S.pwd){openSettings('Isi kata sandi aplikasi terlebih dahulu.');return}
  if(chunks.some(c=>c.state==='wait'||c.state==='work')&&!confirm('Masih ada bagian rekaman yang sedang ditranskripsi. Buat notulen dengan transkrip yang ada sekarang?'))return;
  $('bSum').disabled=true;status('sumStatus','AI sedang bekerja…','busy');
  const sys={role:'system',content:'Anda notulis rapat profesional yang teliti dan setia pada sumber.'};
@@ -425,14 +422,14 @@ $('closeSet').onclick=()=>$('settings').close();
 $('savePwd').onclick=()=>{S.pwd=$('pwd').value.trim();save();$('settings').close()};
 $('testPwd').onclick=async()=>{
  S.pwd=$('pwd').value.trim();save();$('pwdMsg').textContent='Menguji…';
- try{await api('/api/summarize',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ping:true})});$('pwdMsg').textContent='✅ Terhubung. Server dan kunci Gemini siap dipakai.'}
+ try{await api('/api/summarize',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ping:true})});$('pwdMsg').textContent='✅ Terhubung. AI (Gemini lewat Netlify) siap dipakai.'}
  catch(e){$('pwdMsg').textContent='❌ '+e.message}
 };
 
 /* ---------- mulai ---------- */
 load();renderSpeakers();renderLines();setButtons();
 if(S.notulen)$('out').innerHTML=md2html(S.notulen);
-if(!S.pwd&&location.protocol!=='file:')setTimeout(()=>openSettings('Selamat datang! Isi kata sandi aplikasi dulu.'),400);
+
 </script>
 </body>
 </html>
