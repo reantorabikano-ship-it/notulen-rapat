@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notulen Rapat AI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17356d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#17356d;--blue:#2457c5;--ink:#172033;--muted:#667085;--line:#d9e0ea;--bg:#f3f6fb;--green:#067647;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px max(16px,calc((100% - 960px)/2));display:flex;align-items:center;gap:12px}
+header h1{margin:0;font-size:21px;flex:1}header button{background:#ffffff22}
+main{max-width:960px;margin:16px auto;padding:0 14px 60px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:18px;margin:0 0 10px}
+summary{font-weight:700;font-size:17px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+label{display:block;font-weight:700;font-size:13px;margin:0 0 4px}
+input,textarea,select{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:10px;font:inherit;color:var(--ink);background:#fff}
+button,.btn{border:0;border-radius:10px;padding:11px 16px;font:700 15px Arial,sans-serif;cursor:pointer;background:var(--blue);color:#fff;display:inline-block}
+.secondary{background:#e9eef8;color:#17356d}.danger{background:var(--red)}.green{background:var(--green)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.muted{color:var(--muted);font-size:13px}
+.notice{padding:10px 12px;border-radius:9px;font-size:14px;margin:8px 0}
+.warn{background:#fffaeb;border:1px solid #fedf89;color:#694b00}.err{background:#fef3f2;border:1px solid #fecdca;color:#912018}
+.info{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af}.okn{background:#ecfdf3;border:1px solid #abefc6;color:#05603a}
+.status{display:inline-block;padding:4px 10px;border-radius:20px;background:#edf2f7;color:#475467;font-size:13px;font-weight:700}
+.live{background:#fee4e2;color:#b42318}.ok{background:#dcfae6;color:#067647}.busy{background:#fff4d6;color:#8a5a00}
+.timer{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.meter{height:10px;background:#e8edf5;border-radius:20px;overflow:hidden;margin-top:10px}.meter div{height:100%;width:0;background:linear-gradient(90deg,#12b76a,#f79009,#f04438);transition:width .08s}
+.spk{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+.spk button{background:#fff;color:var(--ink);border:2px solid var(--line);padding:16px 10px;font-size:16px;border-radius:12px;position:relative}
+.spk button.active{border-color:var(--c);background:var(--bgc);box-shadow:0 0 0 3px var(--bgc)}
+.spk button .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:20px;padding:3px 4px 3px 10px;font-size:14px;background:#fff}
+.chip input{border:0;padding:4px;width:130px;font-size:14px}.chip button{background:none;color:#98a2b3;padding:2px 8px;font-size:16px}
+.lines{display:grid;gap:8px;margin-top:10px}
+.line{border-left:5px solid var(--c);background:#fafbfd;border-radius:8px;padding:8px 10px}
+.line .top{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.line select{width:auto;padding:4px 8px;font-size:14px;font-weight:700}
+.line .time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.line textarea{border:0;background:transparent;padding:2px 0;resize:none;min-height:24px;overflow:hidden}
+.line .del{margin-left:auto;background:none;color:#98a2b3;padding:2px 8px}
+.chunks{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.chunk{font-size:12px;padding:3px 8px;border-radius:12px;background:#edf2f7;color:#475467;cursor:default}
+.chunk.done{background:#dcfae6;color:#067647}.chunk.fail{background:#fee4e2;color:#b42318;cursor:pointer}.chunk.work{background:#fff4d6;color:#8a5a00}
+.output{border:1px solid var(--line);border-radius:9px;padding:18px;background:#fff;min-height:100px}
+.output h1{font-size:20px;text-align:center}.output h2{font-size:16px;margin:16px 0 6px}.output h3{font-size:15px;margin:12px 0 4px}
+.output p,.output li{text-align:justify}.output table{border-collapse:collapse;width:100%}.output td,.output th{border:1px solid #aab4c3;padding:6px;text-align:left}
+dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92%}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+@media print{
+ @page{size:A4;margin:18mm 17mm}
+ body{background:#fff;font:11pt/1.5 "Times New Roman",serif;color:#000}
+ header,.no-print{display:none!important}
+ main{display:block;margin:0;padding:0;max-width:none}
+ .card{border:0;padding:0}.output{border:0;padding:0}
+ .output h2,.output h3{page-break-after:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>🎙️ Notulen Rapat AI</h1>
+ <button id="openSettings" class="no-print">⚙️ Sandi</button>
+</header>
+<main>
+<div id="env" class="no-print"></div>
+
+<section class="card no-print">
+ <details id="identDetails">
+  <summary>1. Identitas rapat (opsional)</summary>
+  <div class="grid">
+   <div><label>Judul rapat</label><input data-save id="judul" placeholder="Rapat Koordinasi ..."></div>
+   <div><label>Tanggal</label><input data-save id="tanggal" type="date"></div>
+   <div><label>Waktu</label><input data-save id="waktu" placeholder="09.00–11.00 WITA"></div>
+   <div><label>Tempat / media</label><input data-save id="tempat" placeholder="Aula Kantor Desa"></div>
+   <div><label>Pimpinan rapat</label><input data-save id="pimpinan"></div>
+   <div><label>Notulis</label><input data-save id="notulis"></div>
+  </div>
+  <div style="margin-top:10px"><label>Konteks / istilah khusus (membantu AI mengenali kata)</label><textarea data-save id="konteks" rows="2" placeholder="Contoh: Dana Desa, BLT, PKTD, Musdes, nama-nama peserta..."></textarea></div>
+ </details>
+</section>
+
+<section class="card no-print">
+ <h2>2. Daftar pembicara</h2>
+ <p class="muted">Tulis nama/jabatan orang yang akan bicara. Bisa diubah kapan saja; perubahan nama ikut mengubah transkrip.</p>
+ <div class="chips" id="chips"></div>
+ <div class="row"><input id="newSpk" placeholder="Nama pembicara baru, mis. Sekdes" style="flex:1;min-width:180px"><button id="addSpk" class="secondary">+ Tambah</button></div>
+</section>
+
+<section class="card no-print">
+ <h2>3. Rekam rapat</h2>
+ <div class="row" style="justify-content:space-between;margin-top:0">
+  <div><div class="timer" id="timer">00:00</div><span class="status" id="recStatus">Belum mulai</span></div>
+  <div class="row" style="margin-top:0">
+   <button id="bStart">● Mulai</button><button id="bPause" class="secondary" disabled>Jeda</button><button id="bResume" class="secondary" disabled>Lanjut</button><button id="bStop" class="danger" disabled>■ Selesai</button>
+  </div>
+ </div>
+ <div class="meter"><div id="level"></div></div>
+ <p class="muted" style="margin-bottom:0"><b>Siapa yang sedang bicara?</b> Ketuk nama setiap kali pembicara berganti. Bisa diketuk sebelum mulai rekam juga.</p>
+ <div class="spk" id="spkButtons"></div>
+ <div id="recMsg"></div>
+ <div class="chunks" id="chunks"></div>
+ <div class="row">
+  <label class="btn secondary" style="margin:0;font-size:15px">📁 Unggah file audio<input id="fileIn" type="file" accept="audio/*,video/mp4,video/webm" hidden></label>
+  <label class="btn secondary" style="margin:0;font-size:15px">🎙️ Pakai perekam HP<input id="capIn" type="file" accept="audio/*" capture hidden></label>
+ </div>
+</section>
+
+<section class="card no-print">
+ <h2>4. Transkrip <span class="muted" id="lineCount"></span></h2>
+ <p class="muted">Periksa nama pembicara di tiap baris. Jika salah, pilih nama yang benar dari menu. Teks juga bisa diperbaiki langsung.</p>
+ <div class="lines" id="lines"><p class="muted">Transkrip akan muncul di sini beberapa saat setelah rekaman berjalan (setiap ±3 menit).</p></div>
+ <div class="row">
+  <button id="addLine" class="secondary">+ Tambah baris manual</button>
+  <button id="clearAll" class="secondary">🗑️ Hapus semua transkrip</button>
+ </div>
+</section>
+
+<section class="card">
+ <h2 class="no-print">5. Ringkasan / notulen</h2>
+ <div class="row no-print" style="margin-top:0">
+  <button id="bSum" class="green">✨ Buat notulen dengan AI</button>
+  <span class="status" id="sumStatus">Menunggu transkrip</span>
+ </div>
+ <p class="muted no-print" id="sumHint"></p>
+ <div class="output" id="out">Hasil notulen akan tampil di sini.</div>
+ <div class="row no-print">
+  <button id="bPdf">Simpan / Cetak PDF</button><button id="bCopy" class="secondary">Salin</button><button id="bTxt" class="secondary">Unduh TXT</button>
+ </div>
+ <p class="muted no-print">Hasil AI adalah draf. Periksa nama, angka, keputusan, dan bagian bertanda [perlu konfirmasi] sebelum disahkan.</p>
+</section>
+</main>
+
+<dialog id="settings">
+ <h2>Kata sandi aplikasi</h2>
+ <p class="muted">Isi dengan kata sandi yang Anda buat di Netlify (APP_PASSWORD). Kata sandi disimpan di perangkat ini supaya tidak perlu mengetik ulang.</p>
+ <input id="pwd" type="password" placeholder="Kata sandi aplikasi">
+ <div class="row"><button id="savePwd">Simpan</button><button id="testPwd" class="secondary">Uji koneksi</button><button id="closeSet" class="secondary">Tutup</button></div>
+ <p class="muted" id="pwdMsg"></p>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const COLORS=['#2457c5','#c2410c','#067647','#7c3aed','#be185d','#0e7490','#a16207','#4d7c0f'];
+const SEG_MS=180000;               // potong audio tiap 3 menit
+const KEY='notulen_netlify_v1';
+let S={speakers:[{id:1,name:'Pembicara 1'},{id:2,name:'Pembicara 2'}],nextId:3,lines:[],notulen:'',current:null,pwd:'',cursor:0};
+let markers=[];                     // {t (detik), id}
+let chunks=[];                      // {no, offset, blob, state, err, name}
+let stream=null, mr=null, recState='idle', activeMs=0, lastStart=0, segStart=0, tick=null, queue=Promise.resolve();
+
+/* ---------- simpan & muat ---------- */
+function save(){try{const d={...S,fields:{}};document.querySelectorAll('[data-save]').forEach(e=>d.fields[e.id]=e.value);localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;const f=d.fields||{};delete d.fields;S={...S,...d};for(const k in f)if($(k))$(k).value=f[k]}catch(e){}}
+document.querySelectorAll('[data-save]').forEach(e=>e.addEventListener('input',save));
+
+/* ---------- util ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mmss=sec=>{sec=Math.max(0,Math.floor(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(s).padStart(2,'0')};
+const elapsed=()=>(activeMs+(recState==='rec'?Date.now()-lastStart:0))/1000;
+const spk=id=>S.speakers.find(s=>s.id===id);
+const color=id=>{const i=S.speakers.findIndex(s=>s.id===id);return i<0?'#98a2b3':COLORS[i%COLORS.length]};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function msg(el,text,cls='warn'){$(el).innerHTML=text?`<div class="notice ${cls}">${text}</div>`:''}
+function status(el,t,c=''){$(el).textContent=t;$(el).className='status '+c}
+
+/* ---------- lingkungan ---------- */
+(function env(){
+ const ua=navigator.userAgent,n=[];
+ const wv=/Android/i.test(ua)&&(/; wv\)/.test(ua)||/Version\/\d+\.\d+.*Chrome\//.test(ua));
+ if(location.protocol==='file:')n.push(['err','File ini dibuka langsung dari penyimpanan. Aplikasi hanya berfungsi setelah diunggah ke Netlify dan dibuka lewat alamat https://….netlify.app']);
+ else if(!isSecureContext)n.push(['err','Buka aplikasi lewat alamat <b>https://</b> agar mikrofon diizinkan.']);
+ if(wv)n.push(['warn','Aplikasi sedang dibuka di dalam aplikasi lain (WebView). Mikrofon mungkin diblokir. Buka alamat situs di <b>Chrome</b>, lalu pilih menu ⋮ → <b>Tambahkan ke layar utama</b>.']);
+ if(!window.MediaRecorder)n.push(['warn','Browser ini tidak bisa merekam langsung. Gunakan tombol <b>Pakai perekam HP</b> atau <b>Unggah file audio</b>.']);
+ $('env').innerHTML=n.map(([c,t])=>`<div class="notice ${c}">${t}</div>`).join('');
+})();
+
+/* ---------- API ke Netlify Functions ---------- */
+async function api(path,opts={},label=''){
+ for(let attempt=1;;attempt++){
+  let res;
+  try{res=await fetch(path,{...opts,headers:{...(opts.headers||{}),'x-app-password':S.pwd||''}})}
+  catch(e){if(attempt<4){await sleep(3000*attempt);continue}throw new Error('Tidak ada koneksi internet / server tidak bisa dihubungi.')}
+  let data={};try{data=await res.json()}catch(e){}
+  if(res.ok)return data;
+  if(res.status===401){openSettings('Kata sandi aplikasi salah atau belum diisi.');throw new Error('Kata sandi aplikasi salah atau belum diisi.')}
+  if(res.status===429&&attempt<40){
+   const wait=Math.min(120,Math.max(5,parseFloat(res.headers.get('retry-after'))||30));
+   label&&label(`Batas gratis Groq tercapai, menunggu ${Math.round(wait)} detik lalu mencoba lagi…`);
+   await sleep(wait*1000);continue;
+  }
+  if((res.status===502||res.status===504)&&attempt<3){await sleep(2000);continue}
+  if(res.status===404&&path.startsWith('/api/'))throw new Error('Fungsi server tidak ditemukan. Pastikan folder netlify/functions sudah terunggah dan situs sudah di-deploy ulang.');
+  throw new Error(data.error||('Server error '+res.status));
+ }
+}
+
+/* ---------- pembicara ---------- */
+function renderSpeakers(){
+ $('chips').innerHTML=S.speakers.map(s=>`<span class="chip" style="border-color:${color(s.id)}"><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color(s.id)}"></span><input value="${esc(s.name)}" data-ren="${s.id}"><button data-delspk="${s.id}" title="Hapus">×</button></span>`).join('');
+ $('spkButtons').innerHTML=S.speakers.map(s=>{const c=color(s.id);return `<button data-pick="${s.id}" class="${S.current===s.id?'active':''}" style="--c:${c};--bgc:${c}22"><span class="dot"></span>${esc(s.name)}</button>`}).join('')+`<button data-pick="0" class="${S.current===0?'active':''}" style="--c:#98a2b3;--bgc:#98a2b322"><span class="dot"></span>Lainnya / tidak jelas</button>`;
+}
+$('chips').addEventListener('input',e=>{const id=+e.target.dataset.ren;if(!id)return;spk(id).name=e.target.value;renderButtonsOnly();renderLines(true);save()});
+function renderButtonsOnly(){document.querySelectorAll('[data-pick]').forEach(b=>{const s=spk(+b.dataset.pick);if(s)b.lastChild.textContent=s.name})}
+$('chips').addEventListener('click',e=>{const id=+e.target.dataset.delspk;if(!id)return;if(!confirm(`Hapus pembicara "${spk(id).name}"? Baris miliknya menjadi "Lainnya".`))return;S.speakers=S.speakers.filter(s=>s.id!==id);S.lines.forEach(l=>{if(l.spk===id)l.spk=0});if(S.current===id)S.current=null;renderSpeakers();renderLines();save()});
+$('addSpk').onclick=()=>{const n=$('newSpk').value.trim();if(!n)return;S.speakers.push({id:S.nextId++,name:n});$('newSpk').value='';renderSpeakers();renderLines();save()};
+$('newSpk').addEventListener('keydown',e=>{if(e.key==='Enter')$('addSpk').click()});
+$('spkButtons').onclick=e=>{
+ const b=e.target.closest('[data-pick]');if(!b)return;
+ const id=+b.dataset.pick;S.current=id;
+ markers.push({t:recState==='idle'?S.cursor:elapsed(),id});
+ if(navigator.vibrate)navigator.vibrate(30);
+ renderSpeakers();save();
+};
+function speakerAt(t){const ms=[...markers].sort((a,b)=>a.t-b.t);let id=null;for(const m of ms){if(m.t<=t)id=m.id;else break}return id===null?(ms.length?ms[0].id:0):id}
+
+/* ---------- rekam ---------- */
+function pickMime(){for(const m of['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus']){try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''}
+function extOf(t){t=t||'';return t.includes('mp4')||t.includes('m4a')||t.includes('aac')?'m4a':t.includes('ogg')?'ogg':t.includes('mpeg')||t.includes('mp3')?'mp3':t.includes('wav')?'wav':'webm'}
+function startSegment(){
+ const mime=pickMime(),parts=[];
+ let r;try{r=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:undefined)}catch(e){r=new MediaRecorder(stream)}
+ const ch={no:chunks.length+1,offset:elapsed(),blob:null,state:'rec',err:''};chunks.push(ch);renderChunks();
+ r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+ r.onstop=()=>{const type=r.mimeType||mime||'audio/webm';ch.blob=new Blob(parts,{type});ch.name=`rapat_bagian${ch.no}.${extOf(type)}`;if(ch.blob.size<3000){ch.state='done';ch.err='kosong';renderChunks();return}enqueue(ch)};
+ r.start(1000);mr=r;segStart=elapsed();
+}
+let meterCtx=null,raf=null;
+function meter(on){
+ if(!on){if(raf)cancelAnimationFrame(raf);raf=null;if(meterCtx){meterCtx.close().catch(()=>{});meterCtx=null}$('level').style.width='0';return}
+ try{const C=window.AudioContext||window.webkitAudioContext;meterCtx=new C();const an=meterCtx.createAnalyser();an.fftSize=512;meterCtx.createMediaStreamSource(stream).connect(an);const d=new Uint8Array(512);
+  const loop=()=>{an.getByteTimeDomainData(d);let p=0;for(const v of d)p=Math.max(p,Math.abs(v-128));$('level').style.width=(recState==='rec'?Math.min(100,p/1.28*2.5):0)+'%';raf=requestAnimationFrame(loop)};loop()}catch(e){}
+}
+let wake=null;
+async function keepAwake(on){try{if(on&&'wakeLock'in navigator)wake=await navigator.wakeLock.request('screen');else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&recState!=='idle')keepAwake(true)});
+window.addEventListener('beforeunload',e=>{if(recState!=='idle'||chunks.some(c=>c.state==='wait'||c.state==='work')){e.preventDefault();e.returnValue=''}});
+function setButtons(){const st=recState;$('bStart').disabled=st!=='idle';$('bPause').disabled=st!=='rec';$('bResume').disabled=st!=='paused';$('bStop').disabled=st==='idle'}
+
+$('bStart').onclick=async()=>{
+ if(!window.MediaRecorder){msg('recMsg','Browser tidak mendukung perekaman. Gunakan tombol <b>Pakai perekam HP</b>.','err');return}
+ if(!S.pwd){openSettings('Isi kata sandi aplikasi terlebih dahulu.');return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+ catch(e){msg('recMsg',e.name==='NotAllowedError'?'Izin mikrofon ditolak. Ketuk ikon gembok di samping alamat situs → Izin → Mikrofon → Izinkan, lalu muat ulang halaman.':e.name==='NotReadableError'?'Mikrofon sedang dipakai aplikasi lain.':'Mikrofon tidak bisa dibuka: '+e.message,'err');return}
+ // lanjutkan dari waktu terakhir jika transkrip sudah ada (rekam sesi kedua)
+ const base=S.cursor||0;
+ activeMs=base*1000;if(S.current!==null)markers.push({t:base,id:S.current});
+ recState='rec';lastStart=Date.now();setButtons();status('recStatus','● Merekam','live');msg('recMsg','');
+ startSegment();meter(true);keepAwake(true);
+ tick=setInterval(()=>{
+  $('timer').textContent=mmss(elapsed()-base);
+  if(recState==='rec'&&(elapsed()-segStart)*1000>=SEG_MS){try{mr.stop()}catch(e){}startSegment()}
+ },500);
+};
+$('bPause').onclick=()=>{activeMs+=Date.now()-lastStart;recState='paused';try{mr.pause()}catch(e){}setButtons();status('recStatus','Dijeda')};
+$('bResume').onclick=()=>{lastStart=Date.now();recState='rec';try{mr.resume()}catch(e){}setButtons();status('recStatus','● Merekam','live')};
+$('bStop').onclick=()=>{
+ if(recState==='rec')activeMs+=Date.now()-lastStart;
+ recState='idle';clearInterval(tick);S.cursor=Math.ceil(elapsed())+1;save();
+ try{if(mr&&mr.state!=='inactive')mr.stop()}catch(e){}
+ setTimeout(()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null},400);
+ meter(false);keepAwake(false);setButtons();status('recStatus','Selesai — menyelesaikan transkrip…','busy');
+ queue.then(()=>status('recStatus','Selesai','ok'));
+};
+
+/* ---------- unggah file ---------- */
+function fileIn(e){
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(!S.pwd){openSettings('Isi kata sandi aplikasi terlebih dahulu.');return}
+ if(f.size>4.3*1048576){msg('recMsg',`File terlalu besar (${(f.size/1048576).toFixed(1)} MB). Batas server ±4 MB per file — kira-kira 15 menit rekaman suara berkualitas rendah. Rekam langsung di aplikasi ini (otomatis dipotong), atau potong file terlebih dahulu.`,'err');return}
+ const ch={no:chunks.length+1,offset:S.cursor||0,blob:f,name:f.name,state:'wait',err:'',file:true,spk:S.current??0};chunks.push(ch);enqueue(ch);
+}
+$('fileIn').onchange=fileIn;$('capIn').onchange=fileIn;
+
+/* ---------- transkripsi ---------- */
+function renderChunks(){
+ $('chunks').innerHTML=chunks.map((c,i)=>{const cls={done:'done',fail:'fail',work:'work',wait:'work'}[c.state]||'';const lbl={rec:'merekam',wait:'antre',work:'memproses',done:c.err||'selesai',fail:'gagal – ketuk untuk ulang'}[c.state];return `<span class="chunk ${cls}" data-ch="${i}" title="${esc(c.err||'')}">Bagian ${c.no}: ${lbl}</span>`}).join('');
+}
+$('chunks').onclick=e=>{const i=e.target.dataset.ch;if(i===undefined)return;const c=chunks[i];if(c.state==='fail'){if(confirm('Coba transkripsi ulang bagian ini? (Pilih Batal untuk mengunduh audionya)'))enqueue(c);else{const a=document.createElement('a');a.href=URL.createObjectURL(c.blob);a.download=c.name||'audio.webm';a.click()}}};
+function enqueue(ch){ch.state='wait';ch.err='';renderChunks();queue=queue.then(()=>transcribe(ch)).catch(()=>{})}
+async function transcribe(ch){
+ ch.state='work';renderChunks();
+ try{
+  const fd=new FormData();fd.append('file',ch.blob,ch.name||'audio.webm');fd.append('language','id');
+  const ctx=[$('konteks').value.trim(),S.speakers.map(s=>s.name).join(', ')].filter(Boolean).join('. ');if(ctx)fd.append('prompt',ctx);
+  const d=await api('/api/transcribe',{method:'POST',body:fd},t=>msg('recMsg',t,'info'));
+  addSegments(ch,d.segments&&d.segments.length?d.segments:(d.text?[{start:0,end:0,text:d.text}]:[]));
+  ch.state='done';if(!d.text)ch.err='tak ada ucapan';msg('recMsg','');
+ }catch(e){ch.state='fail';ch.err=e.message;msg('recMsg','Bagian '+ch.no+' gagal ditranskripsi: '+esc(e.message)+' — audio tetap tersimpan, ketuk label merahnya untuk mengulang atau mengunduh.','err')}
+ renderChunks();
+}
+function addSegments(ch,segs){
+ for(const s of segs){
+  const text=(s.text||'').trim();if(!text)continue;
+  const t=ch.offset+(s.start||0),end=ch.offset+(s.end||s.start||0);
+  const id=ch.file?ch.spk:speakerAt(t+0.3);
+  const sorted=[...S.lines].sort((a,b)=>a.t-b.t);const prev=sorted.filter(l=>l.t<=t).pop();
+  if(prev&&prev.spk===id&&t-(prev.end||prev.t)<10&&!prev.edited){prev.text+=' '+text;prev.end=end}
+  else S.lines.push({id:Date.now()+Math.random(),t,end,spk:id,text});
+ }
+ if(ch.file&&S.lines.length)S.cursor=Math.max(S.cursor||0,Math.ceil(Math.max(...S.lines.map(l=>l.end||l.t)))+1);
+ S.lines.sort((a,b)=>a.t-b.t);renderLines();save();
+}
+
+/* ---------- daftar transkrip ---------- */
+function renderLines(namesOnly){
+ if(namesOnly){document.querySelectorAll('.line select').forEach(sel=>{const v=sel.value;sel.innerHTML=spkOptions(+v)});return}
+ $('lineCount').textContent=S.lines.length?`(${S.lines.length} baris)`:'';
+ if(!S.lines.length){$('lines').innerHTML='<p class="muted">Transkrip akan muncul di sini beberapa saat setelah rekaman berjalan (setiap ±3 menit).</p>';updateSumState();return}
+ $('lines').innerHTML=S.lines.map((l,i)=>`<div class="line" style="--c:${color(l.spk)}"><div class="top"><select data-li="${i}">${spkOptions(l.spk)}</select><span class="time">${mmss(l.t)}</span><button class="del" data-ldel="${i}" title="Hapus baris">×</button></div><textarea data-lt="${i}" rows="1">${esc(l.text)}</textarea></div>`).join('');
+ document.querySelectorAll('.line textarea').forEach(autoH);updateSumState();
+}
+function spkOptions(sel){return S.speakers.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('')+`<option value="0" ${sel===0||!spk(sel)?'selected':''}>Lainnya / tidak jelas</option>`}
+function autoH(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+$('lines').addEventListener('change',e=>{const i=e.target.dataset.li;if(i===undefined)return;S.lines[i].spk=+e.target.value;e.target.closest('.line').style.setProperty('--c',color(+e.target.value));save()});
+$('lines').addEventListener('input',e=>{const i=e.target.dataset.lt;if(i===undefined)return;S.lines[i].text=e.target.value;S.lines[i].edited=true;autoH(e.target);save()});
+$('lines').addEventListener('click',e=>{const i=e.target.dataset.ldel;if(i===undefined)return;if(confirm('Hapus baris ini?')){S.lines.splice(i,1);renderLines();save()}});
+$('addLine').onclick=()=>{const last=S.lines.length?S.lines[S.lines.length-1]:null;S.lines.push({id:Date.now(),t:last?(last.end||last.t)+1:0,end:0,spk:S.current??0,text:'',edited:true});renderLines();save();const ts=document.querySelectorAll('.line textarea');ts[ts.length-1].focus()};
+$('clearAll').onclick=()=>{if(!confirm('Hapus seluruh transkrip dan hasil notulen? Tindakan ini tidak bisa dibatalkan.'))return;S.lines=[];S.notulen='';S.cursor=0;chunks=[];markers=[];renderChunks();renderLines();$('out').textContent='Hasil notulen akan tampil di sini.';save()};
+function updateSumState(){if(!$('bSum').disabled)status('sumStatus',S.lines.length?'Siap':'Menunggu transkrip',S.lines.length?'ok':'')}
+
+/* ---------- ringkasan ---------- */
+function transcriptText(){return S.lines.filter(l=>l.text.trim()).map(l=>`[${mmss(l.t)}] ${spk(l.spk)?.name||'Lainnya'}: ${l.text.trim()}`).join('\n')}
+function identity(){
+ const tgl=$('tanggal').value?new Date($('tanggal').value+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+ return [['Judul rapat',$('judul').value],['Hari/tanggal',tgl],['Waktu',$('waktu').value],['Tempat/media',$('tempat').value],['Pimpinan rapat',$('pimpinan').value],['Notulis',$('notulis').value],['Pembicara',S.speakers.map(s=>s.name).join(', ')]].map(([k,v])=>`${k}: ${(v||'').trim()||'Tidak dicantumkan'}`).join('\n');
+}
+const RULES=`ATURAN: Tulis dalam bahasa Indonesia formal. Setia pada sumber: jangan menambah fakta, angka, nama, dasar hukum, keputusan, atau tindak lanjut yang tidak diucapkan. Label pembicara di transkrip sudah dikonfirmasi pengguna; pakai nama itu ketika menyebut siapa yang menyampaikan sesuatu. "Lainnya" berarti pembicara tidak diketahui. Abaikan basa-basi, kata pengisi, dan suara yang jelas bukan bagian rapat. Jika maksud kalimat tidak jelas, tulis [perlu konfirmasi: ...]. Jangan tampilkan ulang transkrip mentah.`;
+function finalPrompt(body,isNotes){
+ return `Susun NOTULENSI RAPAT dari ${isNotes?'catatan per bagian':'transkrip'} berikut.
+
+IDENTITAS RAPAT:
+${identity()}
+
+KONTEKS DARI PENGGUNA: ${$('konteks').value.trim()||'Tidak ada.'}
+
+${RULES}
+
+FORMAT (Markdown):
+# NOTULENSI RAPAT
+## I. Identitas Rapat
+(daftar "- Label: isi")
+## II. Ringkasan Singkat
+(1 paragraf, 3–5 kalimat)
+## III. Pokok Pembahasan
+(### subjudul per topik; paragraf naratif yang menyebut siapa menyampaikan apa)
+## IV. Keputusan / Kesepakatan
+(hanya yang benar-benar disepakati; jika tidak ada tulis: "Tidak terdapat keputusan yang dapat dipastikan dari pembicaraan.")
+## V. Tindak Lanjut
+(tabel Markdown: | No | Kegiatan | Penanggung jawab | Tenggat | — isi "-" bila tidak disebut; jika tidak ada tindak lanjut, tulis kalimat penjelasan saja)
+## VI. Hal yang Perlu Dikonfirmasi
+(daftar; tulis "Tidak ada." jika kosong)
+
+Keluarkan hanya naskah notulensi.
+
+${isNotes?'CATATAN PER BAGIAN':'TRANSKRIP'}:
+${body}`;
+}
+function splitParts(text,max=11000){const out=[];let cur='';for(const ln of text.split('\n')){if(cur.length+ln.length>max&&cur){out.push(cur);cur=''}cur+=ln+'\n'}if(cur)out.push(cur);return out}
+async function chat(messages,max_tokens,fast=false){
+ try{return (await api('/api/summarize',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages,max_tokens,fast})},t=>$('sumHint').textContent=t)).text}
+ catch(e){if(!fast&&/502|504|timed out|time/i.test(e.message))return chat(messages,max_tokens,true);throw e}
+}
+$('bSum').onclick=async()=>{
+ const text=transcriptText();if(!text){alert('Transkrip masih kosong.');return}
+ if(!S.pwd){openSettings('Isi kata sandi aplikasi terlebih dahulu.');return}
+ if(chunks.some(c=>c.state==='wait'||c.state==='work')&&!confirm('Masih ada bagian rekaman yang sedang ditranskripsi. Buat notulen dengan transkrip yang ada sekarang?'))return;
+ $('bSum').disabled=true;status('sumStatus','AI sedang bekerja…','busy');
+ const sys={role:'system',content:'Anda notulis rapat profesional yang teliti dan setia pada sumber.'};
+ try{
+  let body=text,isNotes=false;const parts=splitParts(text);
+  if(parts.length>1){
+   const notes=[];
+   for(let i=0;i<parts.length;i++){
+    $('sumHint').textContent=`Transkrip panjang: merangkum bagian ${i+1} dari ${parts.length}… (bisa ada jeda menunggu batas gratis Groq)`;
+    notes.push(`--- Bagian ${i+1} ---\n`+await chat([sys,{role:'user',content:`Buat catatan poin rinci dari potongan transkrip rapat berikut (bagian ${i+1} dari ${parts.length}). Pertahankan siapa berbicara, angka, nama, usulan, pertanyaan-jawaban, keputusan, dan tindak lanjut beserta waktunya [mm:ss]. ${RULES}\n\nTRANSKRIP:\n${parts[i]}`}],1400));
+   }
+   body=notes.join('\n\n');isNotes=true;
+  }
+  $('sumHint').textContent='Menyusun notulen akhir…';
+  S.notulen=await chat([sys,{role:'user',content:finalPrompt(body,isNotes)}],2800);
+  $('out').innerHTML=md2html(S.notulen);save();
+  status('sumStatus','Selesai','ok');$('sumHint').textContent='Selesai. Periksa kembali sebelum disahkan.';
+  $('out').scrollIntoView({behavior:'smooth'});
+ }catch(e){status('sumStatus','Gagal');$('sumHint').textContent=e.message}
+ finally{$('bSum').disabled=false}
+};
+
+/* ---------- markdown → html ---------- */
+function md2html(md){
+ md=md.replace(/^```[a-z]*\s*\n?/i,'').replace(/\n?```\s*$/,'');
+ let s=esc(md).replace(/^### (.*)$/gm,'<h3>$1</h3>').replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^# (.*)$/gm,'<h1>$1</h1>')
+  .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
+ let out='',ul=false,ol=false,tb=[];
+ const close=()=>{if(ul){out+='</ul>';ul=false}if(ol){out+='</ol>';ol=false}};
+ const flush=()=>{if(!tb.length)return;const rows=tb.filter(r=>!/^\|[\s:|-]+\|$/.test(r));out+='<table>'+rows.map((r,i)=>'<tr>'+r.replace(/^\||\|$/g,'').split('|').map(c=>i?`<td>${c.trim()}</td>`:`<th>${c.trim()}</th>`).join('')+'</tr>').join('')+'</table>';tb=[]};
+ for(const line of s.split('\n')){
+  const t=line.trim();
+  if(/^\|.*\|$/.test(t)){close();tb.push(t);continue}flush();
+  if(/^[-*•] /.test(t)){if(ol){out+='</ol>';ol=false}if(!ul){out+='<ul>';ul=true}out+='<li>'+t.slice(2)+'</li>';continue}
+  if(/^\d+[.)] /.test(t)){if(ul){out+='</ul>';ul=false}if(!ol){out+='<ol>';ol=true}out+='<li>'+t.replace(/^\d+[.)] /,'')+'</li>';continue}
+  close();if(!t)continue;
+  out+=/^<h[123]>/.test(t)?t:'<p>'+t+'</p>';
+ }
+ flush();close();return out;
+}
+
+/* ---------- ekspor ---------- */
+async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}alert('Disalin.')}
+$('bPdf').onclick=()=>{if(!S.notulen){alert('Buat notulen terlebih dahulu.');return}window.print()};
+$('bCopy').onclick=()=>{if(S.notulen)copy(S.notulen)};
+$('bTxt').onclick=()=>{if(!S.notulen)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([S.notulen+'\n\n\n=== TRANSKRIP ===\n'+transcriptText()],{type:'text/plain;charset=utf-8'}));a.download='Notulen_Rapat.txt';a.click()};
+
+/* ---------- pengaturan sandi ---------- */
+function openSettings(note){if($('settings').open){$('pwdMsg').textContent=note||'';return}$('pwd').value=S.pwd||'';$('pwdMsg').textContent=note||'';try{$('settings').showModal()}catch(e){const p=prompt('Kata sandi aplikasi:',S.pwd||'');if(p!==null){S.pwd=p.trim();save()}}}
+$('openSettings').onclick=()=>openSettings('');
+$('closeSet').onclick=()=>$('settings').close();
+$('savePwd').onclick=()=>{S.pwd=$('pwd').value.trim();save();$('settings').close()};
+$('testPwd').onclick=async()=>{
+ S.pwd=$('pwd').value.trim();save();$('pwdMsg').textContent='Menguji…';
+ try{await api('/api/summarize',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ping:true})});$('pwdMsg').textContent='✅ Terhubung. Server dan kunci Groq siap dipakai.'}
+ catch(e){$('pwdMsg').textContent='❌ '+e.message}
+};
+
+/* ---------- mulai ---------- */
+load();renderSpeakers();renderLines();setButtons();
+if(S.notulen)$('out').innerHTML=md2html(S.notulen);
+if(!S.pwd&&location.protocol!=='file:')setTimeout(()=>openSettings('Selamat datang! Isi kata sandi aplikasi dulu.'),400);
+</script>
+</body>
+</html>
