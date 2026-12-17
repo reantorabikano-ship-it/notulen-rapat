@@ -116,7 +116,7 @@ dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92%}
 <section class="card no-print">
  <h2>4. Transkrip <span class="muted" id="lineCount"></span></h2>
  <p class="muted">Periksa nama pembicara di tiap baris. Jika salah, pilih nama yang benar dari menu. Teks juga bisa diperbaiki langsung.</p>
- <div class="lines" id="lines"><p class="muted">Transkrip akan muncul di sini beberapa saat setelah rekaman berjalan (setiap ±3 menit).</p></div>
+ <div class="lines" id="lines"><p class="muted">Transkrip akan muncul di sini beberapa saat setelah rekaman berjalan (setiap ±2 menit).</p></div>
  <div class="row">
   <button id="addLine" class="secondary">+ Tambah baris manual</button>
   <button id="clearAll" class="secondary">🗑️ Hapus semua transkrip</button>
@@ -149,7 +149,7 @@ dialog{border:0;border-radius:14px;padding:20px;max-width:420px;width:92%}
 <script>
 const $=id=>document.getElementById(id);
 const COLORS=['#2457c5','#c2410c','#067647','#7c3aed','#be185d','#0e7490','#a16207','#4d7c0f'];
-const SEG_MS=180000;               // potong audio tiap 3 menit
+const SEG_MS=120000;               // potong audio tiap 2 menit
 const KEY='notulen_netlify_v1';
 let S={speakers:[{id:1,name:'Pembicara 1'},{id:2,name:'Pembicara 2'}],nextId:3,lines:[],notulen:'',current:null,pwd:'',cursor:0};
 let markers=[];                     // {t (detik), id}
@@ -193,11 +193,11 @@ async function api(path,opts={},label=''){
   if(res.status===401){openSettings('Kata sandi aplikasi salah atau belum diisi.');throw new Error('Kata sandi aplikasi salah atau belum diisi.')}
   if(res.status===429&&attempt<40){
    const wait=Math.min(120,Math.max(5,parseFloat(res.headers.get('retry-after'))||30));
-   label&&label(`Batas gratis Groq tercapai, menunggu ${Math.round(wait)} detik lalu mencoba lagi…`);
+   label&&label(`Batas gratis AI tercapai, menunggu ${Math.round(wait)} detik lalu mencoba lagi…`);
    await sleep(wait*1000);continue;
   }
   if((res.status===502||res.status===504)&&attempt<3){await sleep(2000);continue}
-  if(res.status===404&&path.startsWith('/api/'))throw new Error('Fungsi server tidak ditemukan. Pastikan folder netlify/functions sudah terunggah dan situs sudah di-deploy ulang.');
+  if(res.status===404&&path.startsWith('/api/'))throw new Error('Fungsi server tidak ditemukan. Pastikan folder netlify/edge-functions sudah terunggah dan situs sudah di-deploy ulang.');
   throw new Error(data.error||('Server error '+res.status));
  }
 }
@@ -229,7 +229,7 @@ function startSegment(){
  let r;try{r=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:32000}:undefined)}catch(e){r=new MediaRecorder(stream)}
  const ch={no:chunks.length+1,offset:elapsed(),blob:null,state:'rec',err:''};chunks.push(ch);renderChunks();
  r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
- r.onstop=()=>{const type=r.mimeType||mime||'audio/webm';ch.blob=new Blob(parts,{type});ch.name=`rapat_bagian${ch.no}.${extOf(type)}`;if(ch.blob.size<3000){ch.state='done';ch.err='kosong';renderChunks();return}enqueue(ch)};
+ r.onstop=()=>{ch.dur=Math.max(1,elapsed()-ch.offset);const type=r.mimeType||mime||'audio/webm';ch.blob=new Blob(parts,{type});ch.name=`rapat_bagian${ch.no}.${extOf(type)}`;if(ch.blob.size<3000){ch.state='done';ch.err='kosong';renderChunks();return}enqueue(ch)};
  r.start(1000);mr=r;segStart=elapsed();
 }
 let meterCtx=null,raf=null;
@@ -288,7 +288,7 @@ function enqueue(ch){ch.state='wait';ch.err='';renderChunks();queue=queue.then((
 async function transcribe(ch){
  ch.state='work';renderChunks();
  try{
-  const fd=new FormData();fd.append('file',ch.blob,ch.name||'audio.webm');fd.append('language','id');
+  const fd=new FormData();fd.append('file',ch.blob,ch.name||'audio.webm');fd.append('language','id');if(ch.dur)fd.append('duration',String(Math.round(ch.dur)));
   const ctx=[$('konteks').value.trim(),S.speakers.map(s=>s.name).join(', ')].filter(Boolean).join('. ');if(ctx)fd.append('prompt',ctx);
   const d=await api('/api/transcribe',{method:'POST',body:fd},t=>msg('recMsg',t,'info'));
   addSegments(ch,d.segments&&d.segments.length?d.segments:(d.text?[{start:0,end:0,text:d.text}]:[]));
@@ -313,7 +313,7 @@ function addSegments(ch,segs){
 function renderLines(namesOnly){
  if(namesOnly){document.querySelectorAll('.line select').forEach(sel=>{const v=sel.value;sel.innerHTML=spkOptions(+v)});return}
  $('lineCount').textContent=S.lines.length?`(${S.lines.length} baris)`:'';
- if(!S.lines.length){$('lines').innerHTML='<p class="muted">Transkrip akan muncul di sini beberapa saat setelah rekaman berjalan (setiap ±3 menit).</p>';updateSumState();return}
+ if(!S.lines.length){$('lines').innerHTML='<p class="muted">Transkrip akan muncul di sini beberapa saat setelah rekaman berjalan (setiap ±2 menit).</p>';updateSumState();return}
  $('lines').innerHTML=S.lines.map((l,i)=>`<div class="line" style="--c:${color(l.spk)}"><div class="top"><select data-li="${i}">${spkOptions(l.spk)}</select><span class="time">${mmss(l.t)}</span><button class="del" data-ldel="${i}" title="Hapus baris">×</button></div><textarea data-lt="${i}" rows="1">${esc(l.text)}</textarea></div>`).join('');
  document.querySelectorAll('.line textarea').forEach(autoH);updateSumState();
 }
@@ -363,7 +363,7 @@ Keluarkan hanya naskah notulensi.
 ${isNotes?'CATATAN PER BAGIAN':'TRANSKRIP'}:
 ${body}`;
 }
-function splitParts(text,max=11000){const out=[];let cur='';for(const ln of text.split('\n')){if(cur.length+ln.length>max&&cur){out.push(cur);cur=''}cur+=ln+'\n'}if(cur)out.push(cur);return out}
+function splitParts(text,max=80000){const out=[];let cur='';for(const ln of text.split('\n')){if(cur.length+ln.length>max&&cur){out.push(cur);cur=''}cur+=ln+'\n'}if(cur)out.push(cur);return out}
 async function chat(messages,max_tokens,fast=false){
  try{return (await api('/api/summarize',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages,max_tokens,fast})},t=>$('sumHint').textContent=t)).text}
  catch(e){if(!fast&&/502|504|timed out|time/i.test(e.message))return chat(messages,max_tokens,true);throw e}
@@ -379,7 +379,7 @@ $('bSum').onclick=async()=>{
   if(parts.length>1){
    const notes=[];
    for(let i=0;i<parts.length;i++){
-    $('sumHint').textContent=`Transkrip panjang: merangkum bagian ${i+1} dari ${parts.length}… (bisa ada jeda menunggu batas gratis Groq)`;
+    $('sumHint').textContent=`Transkrip panjang: merangkum bagian ${i+1} dari ${parts.length}… (bisa ada jeda menunggu batas gratis AI)`;
     notes.push(`--- Bagian ${i+1} ---\n`+await chat([sys,{role:'user',content:`Buat catatan poin rinci dari potongan transkrip rapat berikut (bagian ${i+1} dari ${parts.length}). Pertahankan siapa berbicara, angka, nama, usulan, pertanyaan-jawaban, keputusan, dan tindak lanjut beserta waktunya [mm:ss]. ${RULES}\n\nTRANSKRIP:\n${parts[i]}`}],1400));
    }
    body=notes.join('\n\n');isNotes=true;
@@ -425,7 +425,7 @@ $('closeSet').onclick=()=>$('settings').close();
 $('savePwd').onclick=()=>{S.pwd=$('pwd').value.trim();save();$('settings').close()};
 $('testPwd').onclick=async()=>{
  S.pwd=$('pwd').value.trim();save();$('pwdMsg').textContent='Menguji…';
- try{await api('/api/summarize',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ping:true})});$('pwdMsg').textContent='✅ Terhubung. Server dan kunci Groq siap dipakai.'}
+ try{await api('/api/summarize',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ping:true})});$('pwdMsg').textContent='✅ Terhubung. Server dan kunci Gemini siap dipakai.'}
  catch(e){$('pwdMsg').textContent='❌ '+e.message}
 };
 
